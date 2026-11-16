@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      { "type": "minecraft:model", "model": "truezoom:item/thunderfury" },
+      { "type": "minecraft:model", "model": "truezoom:item/thunderfury_glow" }
+    ]
+  }
+}

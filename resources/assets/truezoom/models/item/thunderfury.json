@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": { "layer0": "truezoom:item/thunderfury" },
+  "display": {
+    "thirdperson_righthand": { "rotation": [0, -90, 55], "translation": [0, 11.21, -0.77], "scale": [2.0, 2.0, 2.0] },
+    "thirdperson_lefthand": { "rotation": [0, 90, -55], "translation": [0, 11.21, -0.77], "scale": [2.0, 2.0, 2.0] },
+    "firstperson_righthand": { "rotation": [0, -90, 25], "translation": [1.13, 6.31, 2.26], "scale": [1.2, 1.2, 1.2] },
+    "firstperson_lefthand": { "rotation": [0, 90, -25], "translation": [1.13, 6.31, 2.26], "scale": [1.2, 1.2, 1.2] },
+    "ground": { "rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [1.0, 1.0, 1.0] },
+    "gui": { "rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1.0, 1.0, 1.0] },
+    "fixed": { "rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1.0, 1.0, 1.0] },
+    "head": { "rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1.0, 1.0, 1.0] }
+  }
+}

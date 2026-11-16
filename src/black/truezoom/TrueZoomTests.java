@@ -3,10 +3,16 @@ package black.truezoom;
 import black.graft.ContentName;
 import black.graft.Registered;
 import black.graft.Setup;
+import java.util.List;
 import java.util.Objects;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -14,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /**
- * True Zoom's game tests, run in a real world by {@code gradle gameTest}, on Graft's loader and on Fabric. Each has its
+ * True Zoom's game tests, run in a real world by {@code gradle gameTest}, on Graft's loader, Fabric and NeoForge. Each has its
  * test instance in {@code data/truezoom/test_instance/}.
  */
 final class TrueZoomTests {
@@ -22,7 +28,7 @@ final class TrueZoomTests {
 
 	private TrueZoomTests() {}
 
-	static void declare(Setup setup, Registered<Block> block, Registered<BlockItem> blockItem, Registered<Item> snack) {
+	static void declare(Setup setup, Registered<Block> block, Registered<BlockItem> blockItem, Registered<Item> snack, Registered<Item> thunderfury) {
 		setup.gameTest(new ContentName("places_block"), helper -> {
 			helper.setBlock(SPOT, block.get());
 			helper.assertBlockPresent(block.get(), SPOT);
@@ -42,6 +48,39 @@ final class TrueZoomTests {
 			helper.assertTrue(food != null, "the zoom snack has food properties");
 			helper.assertValueEqual(1, Objects.requireNonNull(food).nutrition(), "the zoom snack's nutrition");
 			helper.succeed();
+		});
+
+		// Thunderfury's lightning: it strikes the target and the nearest monsters, at most four of them, never a pig.
+		setup.gameTest(new ContentName("thunderfury_chains"), helper -> {
+			helper.assertTrue(thunderfury.get() instanceof Thunderfury, "Thunderfury is a Thunderfury");
+			Zombie target = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT);
+			Zombie attacker = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT.east(3));
+			for (int i = 0; i < Thunderfury.CHAINS + 1; i++) {
+				helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT.north(i + 1));
+			}
+			Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, SPOT.south());
+
+			List<LivingEntity> struck = Thunderfury.strike(helper.getLevel(), target, attacker);
+			helper.assertValueEqual(1 + Thunderfury.CHAINS, struck.size(), "creatures struck");
+			helper.assertTrue(!struck.contains(attacker), "the lightning spares whoever swung");
+			helper.assertTrue(!struck.contains(pig), "the lightning spares animals");
+			for (LivingEntity e : struck) {
+				helper.assertTrue(e.getHealth() < e.getMaxHealth(), "each creature struck is hurt");
+			}
+			helper.assertTrue(target.hasEffect(MobEffects.SLOWNESS), "the target is slowed");
+			helper.succeed();
+		});
+
+		// Every hit spins up its own cyclone, with no cooldown, and the cyclone lifts the monsters it catches.
+		setup.gameTest(new ContentName("thunderfury_cyclone"), helper -> {
+			Zombie target = helper.spawn(EntityTypes.ZOMBIE, SPOT);
+			Zombie attacker = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT.east(3));
+			int before = Cyclone.count();
+			Cyclone.start(helper.getLevel(), target, attacker);
+			Cyclone.start(helper.getLevel(), target, attacker);
+			helper.assertValueEqual(before + 2, Cyclone.count(), "cyclones after two hits in the same tick");
+			double ground = target.getY();
+			helper.succeedWhen(() -> helper.assertTrue(target.getY() > ground + 1, "the cyclone lifts the target"));
 		});
 	}
 }

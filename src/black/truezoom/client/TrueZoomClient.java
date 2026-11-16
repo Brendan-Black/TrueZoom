@@ -31,6 +31,7 @@ public final class TrueZoomClient implements ClientMod {
 
 		setup.events().listen(ClientTick.class, tick -> {
 			Minecraft client = tick.client();
+			StormAura.tick(client);
 			LocalPlayer player = client.player;
 			double speed = boost.tick(key.isDown());
 			zoom.tick(key.isDown() && !boost.boosting()); // a boost is for moving, not looking closer
