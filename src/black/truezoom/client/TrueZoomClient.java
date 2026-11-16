@@ -13,9 +13,9 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The zoom: hold the key (C to start with) and the view narrows smoothly; let go and it eases back. Double-tap it and hold
- * instead, and you rush the way you're facing, faster every tick, until you let go; jump meanwhile and you climb the same
- * way, for as long as you hold jump.
+ * True Zoom's client side. The boost: double-tap the boost key (C to start with) and hold it, and you rush the way you're
+ * facing, faster every tick, until you let go; jump meanwhile and you climb the same way, for as long as you hold jump. And
+ * the storm around Thunderfury while it's held.
  */
 public final class TrueZoomClient implements ClientMod {
 	private static final double TICKS_PER_SECOND = 20;
@@ -24,17 +24,15 @@ public final class TrueZoomClient implements ClientMod {
 
 	@Override
 	public void initializeClient(ClientSetup setup) {
-		Config config = setup.config(ZoomSettings.SPEC);
-		Zoom zoom = new Zoom(config.get(ZoomSettings.FACTOR), config.get(ZoomSettings.SMOOTHING));
-		Boost boost = new Boost(config.get(ZoomSettings.BOOST_SPEED) / TICKS_PER_SECOND);
-		KeyBinding key = setup.keyBinding(new ContentName("zoom"), InputConstants.KEY_C);
+		Config config = setup.config(BoostSettings.SPEC);
+		Boost boost = new Boost(config.get(BoostSettings.BOOST_SPEED) / TICKS_PER_SECOND);
+		KeyBinding key = setup.keyBinding(new ContentName("boost"), InputConstants.KEY_C);
 
 		setup.events().listen(ClientTick.class, tick -> {
 			Minecraft client = tick.client();
 			StormAura.tick(client);
 			LocalPlayer player = client.player;
 			double speed = boost.tick(key.isDown());
-			zoom.tick(key.isDown() && !boost.boosting()); // a boost is for moving, not looking closer
 			if (player == null || player.isPassenger()) {
 				return;
 			}
@@ -43,7 +41,6 @@ public final class TrueZoomClient implements ClientMod {
 				rush(player, speed, rise);
 			}
 		});
-		setup.modifyFov(zoom::apply);
 	}
 
 	/**

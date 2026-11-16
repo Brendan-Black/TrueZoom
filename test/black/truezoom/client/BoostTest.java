@@ -3,14 +3,21 @@ package black.truezoom.client;
 import static black.truezoom.Check.eq;
 import static black.truezoom.Check.fails;
 import static black.truezoom.Check.ok;
+import static black.truezoom.Check.tempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import black.graft.config.Config;
 
 public final class BoostTest {
 	private BoostTest() {}
 
-	public static void run() {
+	public static void run() throws IOException {
 		Boost held = new Boost(3.0);
 		for (int i = 0; i < 40; i++) {
-			eq(0.0, held.tick(true), "holding the key is just the zoom");
+			eq(0.0, held.tick(true), "holding the key down is no boost");
 		}
 		held.tick(false);
 		eq(0.0, held.tick(true), "a press right after a long hold isn't a double tap");
@@ -66,6 +73,11 @@ public final class BoostTest {
 
 		fails(IllegalArgumentException.class, () -> new Boost(0.1), "a top speed below the start");
 		fails(IllegalArgumentException.class, () -> new Boost(Double.NaN), "NaN isn't a speed");
+
+		Path file = tempDir("settings").resolve("truezoom-client.properties");
+		Config defaults = Config.load(BoostSettings.SPEC, file, "True Zoom client settings");
+		eq(60.0, defaults.get(BoostSettings.BOOST_SPEED), "a top speed of 60 blocks a second by default");
+		ok(Files.readString(file).contains("boost_top_speed=60.0"), "the settings file is written for players to edit");
 	}
 
 	/** One short press. */

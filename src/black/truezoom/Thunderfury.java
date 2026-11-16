@@ -11,20 +11,19 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * Thunderfury, Blessed Blade of the Windseeker: a fast sword. Every hit spins up a {@link Cyclone}, and some call down chain
- * lightning, which strikes the target and the nearest monsters around it and slows the target.
+ * lightning, which strikes the target and the nearest creatures around it and slows the target.
  */
 public final class Thunderfury extends Item {
 	/** The chance that a hit also calls down the lightning. */
 	static final float CHANCE = 0.2f;
 	/** What the lightning does to each creature it strikes, in half-hearts. */
 	static final float DAMAGE = 6f;
-	/** How many monsters near the target the lightning jumps to. */
+	/** How many creatures near the target the lightning jumps to. */
 	static final int CHAINS = 4;
 	/** How far from the target the lightning reaches, in blocks. */
 	static final double REACH = 8;
@@ -44,7 +43,7 @@ public final class Thunderfury extends Item {
 	public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		super.postHurtEnemy(stack, target, attacker);
 		if (target.level() instanceof ServerLevel level) {
-			Cyclone.start(level, target, attacker); // every hit, with no cooldown
+			Cyclone.spread(level, target, attacker); // every hit, with no cooldown
 			if (attacker.getRandom().nextFloat() < CHANCE) {
 				strike(level, target, attacker);
 			}
@@ -52,7 +51,7 @@ public final class Thunderfury extends Item {
 	}
 
 	/**
-	 * Calls down the lightning: on {@code target} and on up to {@link #CHAINS} monsters near it, nearest first.
+	 * Calls down the lightning: on {@code target} and on the {@link #CHAINS} nearest creatures a cyclone would go for.
 	 *
 	 * @return every creature struck, the target first
 	 */
@@ -60,7 +59,7 @@ public final class Thunderfury extends Item {
 		List<LivingEntity> struck = new ArrayList<>();
 		struck.add(target);
 		level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(REACH),
-			e -> e != target && e != attacker && e.isAlive() && e instanceof Enemy)
+			e -> e != target && Cyclone.foe(e, attacker, target))
 			.stream()
 			.sorted(Comparator.comparingDouble(e -> e.distanceToSqr(target)))
 			.limit(CHAINS)

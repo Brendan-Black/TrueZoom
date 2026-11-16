@@ -50,7 +50,7 @@ final class TrueZoomTests {
 			helper.succeed();
 		});
 
-		// Thunderfury's lightning: it strikes the target and the nearest monsters, at most four of them, never a pig.
+		// Thunderfury's lightning: it strikes the target and the nearest creatures, at most four of them, animals too.
 		setup.gameTest(new ContentName("thunderfury_chains"), helper -> {
 			helper.assertTrue(thunderfury.get() instanceof Thunderfury, "Thunderfury is a Thunderfury");
 			Zombie target = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT);
@@ -63,7 +63,7 @@ final class TrueZoomTests {
 			List<LivingEntity> struck = Thunderfury.strike(helper.getLevel(), target, attacker);
 			helper.assertValueEqual(1 + Thunderfury.CHAINS, struck.size(), "creatures struck");
 			helper.assertTrue(!struck.contains(attacker), "the lightning spares whoever swung");
-			helper.assertTrue(!struck.contains(pig), "the lightning spares animals");
+			helper.assertTrue(struck.contains(pig), "the lightning strikes animals too");
 			for (LivingEntity e : struck) {
 				helper.assertTrue(e.getHealth() < e.getMaxHealth(), "each creature struck is hurt");
 			}
@@ -71,16 +71,27 @@ final class TrueZoomTests {
 			helper.succeed();
 		});
 
-		// Every hit spins up its own cyclone, with no cooldown, and the cyclone lifts the monsters it catches.
+		// Every hit spins up its own cyclone, with no cooldown, on the target and on every creature around. It lifts the target and
+		// strikes the rest. (Only the target's lift is checked: one a few blocks out can sit in a chunk the test server loads but doesn't tick.)
 		setup.gameTest(new ContentName("thunderfury_cyclone"), helper -> {
 			Zombie target = helper.spawn(EntityTypes.ZOMBIE, SPOT);
 			Zombie attacker = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT.east(3));
+			List<Zombie> around = List.of(helper.spawn(EntityTypes.ZOMBIE, SPOT.north(2)), helper.spawn(EntityTypes.ZOMBIE, SPOT.west(3)),
+				helper.spawn(EntityTypes.ZOMBIE, SPOT.south(4)));
+			Pig pig = helper.spawn(EntityTypes.PIG, SPOT.north(3));
 			int before = Cyclone.count();
-			Cyclone.start(helper.getLevel(), target, attacker);
-			Cyclone.start(helper.getLevel(), target, attacker);
-			helper.assertValueEqual(before + 2, Cyclone.count(), "cyclones after two hits in the same tick");
+			List<LivingEntity> caught = Cyclone.spread(helper.getLevel(), target, attacker);
+			Cyclone.spread(helper.getLevel(), target, attacker);
+			helper.assertValueEqual(Cyclone.count(), before + 2 * caught.size(), "cyclones after two hits in the same tick");
+			helper.assertTrue(caught.containsAll(around) && caught.contains(pig), "every creature around the target gets a cyclone of its own");
+			helper.assertTrue(!caught.contains(attacker), "but not whoever swung");
 			double ground = target.getY();
-			helper.succeedWhen(() -> helper.assertTrue(target.getY() > ground + 1, "the cyclone lifts the target"));
+			helper.succeedWhen(() -> {
+				helper.assertTrue(target.getY() > ground + 1, "the cyclone lifts the target");
+				for (Zombie z : around) {
+					helper.assertTrue(z.getHealth() < z.getMaxHealth(), "the cyclone strikes the creatures around the target");
+				}
+			});
 		});
 	}
 }

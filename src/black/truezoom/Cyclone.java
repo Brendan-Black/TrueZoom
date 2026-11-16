@@ -9,15 +9,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Thunderfury's cyclone, which every hit spins up, with no cooldown: a towering funnel of wind and lightning that drifts
- * after the creature struck, catches the monsters around it, whirls them round and holds them in the air, then dies away
- * and drops them. Particles the server sends, so everyone nearby sees it, from far off.
+ * after the creature struck, catches every creature around it, whirls them round, holds them in the air and strikes
+ * them again and again, then dies away and drops them. Particles the server sends, so everyone nearby sees it, from far off.
  */
 final class Cyclone {
 	/** How long a cyclone lasts, in ticks: four seconds. */
@@ -25,9 +26,14 @@ final class Cyclone {
 	/** How tall the funnel is, in blocks. */
 	static final double HEIGHT = 7;
 	/** How far from its centre it catches creatures, in blocks. */
-	static final double REACH = 4.5;
+	static final double REACH = 6;
 	/** How high it holds what it catches, in blocks above where it touched down. */
 	static final double HOVER = 1.8;
+	/** How often it strikes everything it holds, in ticks, and how hard, in half-hearts: a heart every half second. */
+	static final int HIT_EVERY = 10;
+	static final float HIT_DAMAGE = 2f;
+	/** How far from the creature struck the other foes that get cyclones of their own can be, in blocks. */
+	static final double SPREAD_REACH = 8;
 	private static final int GROW_TICKS = 8;
 	private static final int FADE_TICKS = 20;
 	private static final int ARMS = 4;
@@ -62,6 +68,35 @@ final class Cyclone {
 		this.target = target;
 		this.attacker = attacker;
 		this.centre = target.position();
+	}
+
+	/**
+	 * A hit: spins up a cyclone on the creature struck, and one on every foe within {@link #SPREAD_REACH} blocks of it, however
+	 * many, so every enemy around gets its own.
+	 *
+	 * @return every creature given a cyclone, the one struck first
+	 */
+	static List<LivingEntity> spread(ServerLevel level, LivingEntity struck, LivingEntity attacker) {
+		List<LivingEntity> caught = new ArrayList<>();
+		caught.add(struck);
+		caught.addAll(level.getEntitiesOfClass(LivingEntity.class, struck.getBoundingBox().inflate(SPREAD_REACH),
+			e -> e != struck && e.distanceTo(struck) <= SPREAD_REACH && foe(e, attacker, struck)));
+		for (LivingEntity e : caught) {
+			start(level, e, attacker);
+		}
+		return caught;
+	}
+
+	/**
+	 * Whether the cyclones go for {@code e}: every living creature, animals as much as monsters, and always the one struck.
+	 * Never a player, never whoever swung or their own pets, and never an armor stand.
+	 */
+	static boolean foe(LivingEntity e, LivingEntity attacker, LivingEntity struck) {
+		if (e == struck) {
+			return e.isAlive();
+		}
+		return e.isAlive() && e != attacker && !(e instanceof Player) && !(e instanceof ArmorStand)
+			&& !(e instanceof OwnableEntity pet && pet.getOwner() == attacker);
 	}
 
 	/** Spins up a new cyclone where {@code target} stands, with a burst of wind, however many are already spinning. */
@@ -132,12 +167,15 @@ final class Cyclone {
 		}
 	}
 
-	/** Moves every monster in reach (and the creature struck, monster or not) round, in, and up. Never a player. */
+	/**
+	 * Moves every creature in reach round, in, and up, and every {@link #HIT_EVERY}
+	 * ticks strikes them all. Never a player, and never whoever swung.
+	 */
 	private void whirl() {
 		AABB reach = new AABB(centre.x - REACH, centre.y - 1, centre.z - REACH, centre.x + REACH, centre.y + HEIGHT,
 			centre.z + REACH);
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, reach,
-			e -> e.isAlive() && e != attacker && !(e instanceof Player) && (e instanceof Enemy || e == target))) {
+			e -> foe(e, attacker, target))) {
 			double dx = e.getX() - centre.x, dz = e.getZ() - centre.z;
 			double r = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
 			if (r > REACH) {
@@ -149,6 +187,11 @@ final class Cyclone {
 			double vy = Math.clamp((centre.y + HOVER - e.getY()) * LIFT, -MAX_DROP, MAX_RISE);
 			e.setDeltaMovement(vx, vy, vz);
 			e.resetFallDistance(); // the cyclone sets them down; it isn't a fall
+			if (age % HIT_EVERY == 0) {
+				e.hurtServer(level, level.damageSources().indirectMagic(attacker, attacker), HIT_DAMAGE);
+				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 8,
+					0.3, 0.4, 0.3, 0.1);
+			}
 		}
 	}
 

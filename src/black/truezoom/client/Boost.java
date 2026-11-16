@@ -1,7 +1,7 @@
 package black.truezoom.client;
 
 /**
- * The boost: tap the zoom key, then press it again quickly and hold, and the speed climbs fast, tick by tick, up to a
+ * The boost: tap the boost key, then press it again quickly and hold, and the speed climbs fast, tick by tick, up to a
  * maximum; let go and it stops. Jumping during a boost climbs the same way. No game types: the logic is tested on its own.
  */
 final class Boost {
