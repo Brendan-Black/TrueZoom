@@ -2,10 +2,12 @@ import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     java
-    id("black.java-standards")
-    id("net.ltgt.errorprone")
-    // Minecraft to compile against, the graft configuration, and runClient/runServer.
-    id("black.graft.mod")
+    // Formatting and compiler warnings, checked by `check`: https://github.com/Brendan-Black/black-java
+    id("black.java-standards") version "1.3.5"
+    // NullAway: whatever isn't @Nullable is never null, checked at compile time.
+    id("net.ltgt.errorprone") version "5.2.0"
+    // Minecraft to compile against, the graft configuration, runClient/runServer and gameTest.
+    id("black.graft.mod") version "v0.1.0"
 }
 
 repositories {
@@ -18,16 +20,14 @@ version = "1.0.0"
 
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 
-// Compiled against the API; run with Graft's agent. A mod outside this repository writes
-// compileOnly("com.github.Brendan-Black.Graft:api:<version>") and graft("com.github.Brendan-Black.Graft:loader:<version>").
+// Compiled against Graft's API; run with Graft's agent. Both come from JitPack, as for any Graft mod.
 dependencies {
-    compileOnly(project(":api"))
-    graft(project(":loader"))
-    testImplementation(project(":api"))
+    compileOnly("com.github.Brendan-Black.Graft:api:v0.1.0")
+    graft("com.github.Brendan-Black.Graft:loader:v0.1.0")
+    testImplementation("com.github.Brendan-Black.Graft:api:v0.1.0")
     errorprone("com.google.errorprone:error_prone_core:2.52.0")
     errorprone("com.uber.nullaway:nullaway:0.14.3")
 }
-
 sourceSets {
     main {
         java.setSrcDirs(listOf("src"))
@@ -59,4 +59,4 @@ val runTests = tasks.register<JavaExec>("runTests") {
 tasks.test { enabled = false }
 tasks.check { dependsOn(runTests) }
 
-tasks.jar { from(rootProject.file("LICENSE")) }
+tasks.jar { from("LICENSE") }

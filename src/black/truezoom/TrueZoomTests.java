@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
 /**
- * True Zoom's game tests, run in a real world by {@code gradle gameTest}, on Graft's loader, Fabric and NeoForge. Each has its
+ * True Zoom's game tests, run in a real world by {@code gradle gameTest}, on Graft's loader. Each has its
  * test instance in {@code data/truezoom/test_instance/}.
  */
 final class TrueZoomTests {
