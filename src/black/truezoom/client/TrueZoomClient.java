@@ -1,21 +1,17 @@
 package black.truezoom.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
-
-import black.graft.ContentName;
 import black.graft.client.ClientMod;
 import black.graft.client.ClientSetup;
 import black.graft.client.ClientTick;
-import black.graft.client.KeyBinding;
 import black.graft.config.Config;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * True Zoom's client side. The boost: double-tap the boost key (C to start with) and hold it, and you rush the way you're
- * facing, faster every tick, until you let go; jump meanwhile and you climb the same way, for as long as you hold jump. And
- * the storm around Thunderfury while it's held.
+ * True Zoom's client side. The boost: hold sprint, and you rush the way you're facing, faster every tick, until you let go;
+ * jump meanwhile and you climb the same way, for as long as you hold jump. And the storm around Thunderfury while it's
+ * held. True Zoom adds no keys of its own.
  */
 public final class TrueZoomClient implements ClientMod {
 	private static final double TICKS_PER_SECOND = 20;
@@ -26,13 +22,12 @@ public final class TrueZoomClient implements ClientMod {
 	public void initializeClient(ClientSetup setup) {
 		Config config = setup.config(BoostSettings.SPEC);
 		Boost boost = new Boost(config.get(BoostSettings.BOOST_SPEED) / TICKS_PER_SECOND);
-		KeyBinding key = setup.keyBinding(new ContentName("boost"), InputConstants.KEY_C);
 
 		setup.events().listen(ClientTick.class, tick -> {
 			Minecraft client = tick.client();
 			StormAura.tick(client);
 			LocalPlayer player = client.player;
-			double speed = boost.tick(key.isDown());
+			double speed = boost.tick(client.options.keySprint.isDown());
 			if (player == null || player.isPassenger()) {
 				return;
 			}

@@ -7,7 +7,7 @@ public final class AllTests {
 	private AllTests() {}
 
 	public static void main(String[] args) {
-		Check.group("boost (double tap, speeding up, jumping, top speed, settings)", BoostTest::run);
+		Check.group("boost (sprint, speeding up, jumping, top speed, settings)", BoostTest::run);
 		System.exit(Check.summary());
 	}
 }

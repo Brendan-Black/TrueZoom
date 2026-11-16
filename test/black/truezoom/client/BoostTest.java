@@ -15,17 +15,10 @@ public final class BoostTest {
 	private BoostTest() {}
 
 	public static void run() throws IOException {
-		Boost held = new Boost(3.0);
-		for (int i = 0; i < 40; i++) {
-			eq(0.0, held.tick(true), "holding the key down is no boost");
-		}
-		held.tick(false);
-		eq(0.0, held.tick(true), "a press right after a long hold isn't a double tap");
-
 		Boost boost = new Boost(3.0);
-		tap(boost);
-		eq(0.0, boost.tick(false), "a gap");
-		eq(Boost.START, boost.tick(true), "the second press starts the boost");
+		eq(0.0, boost.tick(false), "no sprint, no boost");
+		ok(!boost.boosting(), "and the boost is off");
+		eq(Boost.START, boost.tick(true), "holding sprint starts the boost at once");
 		ok(boost.boosting(), "and the boost is on");
 		eq(Boost.START * Boost.GROWTH, boost.tick(true), "each tick held, it's faster");
 		double speed = 0;
@@ -35,25 +28,10 @@ public final class BoostTest {
 		eq(3.0, speed, "until it reaches the top speed");
 		eq(0.0, boost.tick(false), "letting go stops it");
 		ok(!boost.boosting(), "and the boost is off");
-		eq(0.0, boost.tick(true), "the end of a boost isn't a tap");
-
-		Boost slow = new Boost(3.0);
-		tap(slow);
-		for (int i = 0; i < Boost.GAP_TICKS + 1; i++) {
-			slow.tick(false);
-		}
-		eq(0.0, slow.tick(true), "a second press too long after the tap is a new press, not a double tap");
-
-		Boost justInTime = new Boost(3.0);
-		tap(justInTime);
-		for (int i = 0; i < Boost.GAP_TICKS; i++) {
-			justInTime.tick(false);
-		}
-		eq(Boost.START, justInTime.tick(true), "the longest gap still counts");
+		eq(Boost.START, boost.tick(true), "holding sprint again starts over from the start");
 
 		Boost jump = new Boost(3.0);
 		eq(0.0, jump.rise(true, true), "no boost, no boosted jump");
-		tap(jump);
 		jump.tick(true);
 		eq(Boost.JUMP, jump.rise(true, true), "jumping from the ground during a boost starts at a normal jump's speed");
 		jump.tick(true);
@@ -78,11 +56,5 @@ public final class BoostTest {
 		Config defaults = Config.load(BoostSettings.SPEC, file, "True Zoom client settings");
 		eq(60.0, defaults.get(BoostSettings.BOOST_SPEED), "a top speed of 60 blocks a second by default");
 		ok(Files.readString(file).contains("boost_top_speed=60.0"), "the settings file is written for players to edit");
-	}
-
-	/** One short press. */
-	private static void tap(Boost boost) {
-		boost.tick(true);
-		boost.tick(false);
 	}
 }

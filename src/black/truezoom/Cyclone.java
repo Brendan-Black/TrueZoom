@@ -1,6 +1,7 @@
 package black.truezoom;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.core.particles.ParticleTypes;
@@ -36,8 +37,12 @@ final class Cyclone {
 	static final double SPREAD_REACH = 8;
 	private static final int GROW_TICKS = 8;
 	private static final int FADE_TICKS = 20;
+	/** How many cyclones one hit spins up at most: one on the creature struck, the rest on those nearest it. */
+	static final int MOST = 5;
+	/** The funnel's arms, and the points along each, of which every other one is drawn each tick, so it stays airy. */
 	private static final int ARMS = 4;
-	private static final int STEPS = 24;
+	private static final int STEPS = 22;
+	private static final int SKIRT = 6;
 	/** The funnel's radius at the ground, in blocks, and how much it widens per block up. */
 	private static final double FOOT = 0.5;
 	private static final double FLARE = 0.45;
@@ -71,16 +76,20 @@ final class Cyclone {
 	}
 
 	/**
-	 * A hit: spins up a cyclone on the creature struck, and one on every foe within {@link #SPREAD_REACH} blocks of it, however
-	 * many, so every enemy around gets its own.
+	 * A hit: spins up a cyclone on the creature struck, and one on each of the foes nearest it within {@link #SPREAD_REACH}
+	 * blocks, {@link #MOST} cyclones in all.
 	 *
 	 * @return every creature given a cyclone, the one struck first
 	 */
 	static List<LivingEntity> spread(ServerLevel level, LivingEntity struck, LivingEntity attacker) {
 		List<LivingEntity> caught = new ArrayList<>();
 		caught.add(struck);
-		caught.addAll(level.getEntitiesOfClass(LivingEntity.class, struck.getBoundingBox().inflate(SPREAD_REACH),
-			e -> e != struck && e.distanceTo(struck) <= SPREAD_REACH && foe(e, attacker, struck)));
+		level.getEntitiesOfClass(LivingEntity.class, struck.getBoundingBox().inflate(SPREAD_REACH),
+			e -> e != struck && e.distanceTo(struck) <= SPREAD_REACH && foe(e, attacker, struck))
+			.stream()
+			.sorted(Comparator.comparingDouble(e -> e.distanceToSqr(struck)))
+			.limit(MOST - 1)
+			.forEach(caught::add);
 		for (LivingEntity e : caught) {
 			start(level, e, attacker);
 		}
@@ -148,16 +157,16 @@ final class Cyclone {
 	private void draw(double strength) {
 		double height = HEIGHT * (0.3 + 0.7 * strength);
 		for (int arm = 0; arm < ARMS; arm++) {
-			for (int step = 0; step < STEPS; step++) {
+			for (int step = (age + arm) % 2; step < STEPS; step += 2) { // alternate points each tick: wisps, not a wall
 				double up = height * step / STEPS;
 				double radius = (FOOT + FLARE * up) * (0.4 + 0.6 * strength);
 				double angle = age * SPIN + arm * TURN / ARMS + up * TWIST;
-				SimpleParticleType kind = step % 5 == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CLOUD;
+				SimpleParticleType kind = step % 4 == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CLOUD;
 				send(kind, centre.x + Math.cos(angle) * radius, centre.y + up, centre.z + Math.sin(angle) * radius, 0);
 			}
 		}
-		for (int i = 0; i < ARMS * 2; i++) { // the skirt of dust and wind at its foot
-			double angle = -age * SPIN * 1.5 + i * TURN / (ARMS * 2);
+		for (int i = 0; i < SKIRT; i++) { // the skirt of dust and wind at its foot
+			double angle = -age * SPIN * 1.5 + i * TURN / SKIRT;
 			double radius = 1.4 * strength + 0.4;
 			send(ParticleTypes.WHITE_SMOKE, centre.x + Math.cos(angle) * radius, centre.y + 0.15,
 				centre.z + Math.sin(angle) * radius, 0.02);

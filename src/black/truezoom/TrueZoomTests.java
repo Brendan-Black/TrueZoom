@@ -71,20 +71,22 @@ final class TrueZoomTests {
 			helper.succeed();
 		});
 
-		// Every hit spins up its own cyclone, with no cooldown, on the target and on every creature around. It lifts the target and
+		// Every hit spins up cyclones, with no cooldown: on the target and the four creatures nearest it. They lift the target and
 		// strikes the rest. (Only the target's lift is checked: one a few blocks out can sit in a chunk the test server loads but doesn't tick.)
 		setup.gameTest(new ContentName("thunderfury_cyclone"), helper -> {
 			Zombie target = helper.spawn(EntityTypes.ZOMBIE, SPOT);
 			Zombie attacker = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT.east(3));
-			List<Zombie> around = List.of(helper.spawn(EntityTypes.ZOMBIE, SPOT.north(2)), helper.spawn(EntityTypes.ZOMBIE, SPOT.west(3)),
-				helper.spawn(EntityTypes.ZOMBIE, SPOT.south(4)));
-			Pig pig = helper.spawn(EntityTypes.PIG, SPOT.north(3));
+			List<Zombie> around = List.of(helper.spawn(EntityTypes.ZOMBIE, SPOT.north(2)), helper.spawn(EntityTypes.ZOMBIE, SPOT.west(2)),
+				helper.spawn(EntityTypes.ZOMBIE, SPOT.south(2)));
+			Pig pig = helper.spawn(EntityTypes.PIG, SPOT.north(2).west(2));
+			Zombie farther = helper.spawn(EntityTypes.ZOMBIE, SPOT.south(6));
 			int before = Cyclone.count();
 			List<LivingEntity> caught = Cyclone.spread(helper.getLevel(), target, attacker);
 			Cyclone.spread(helper.getLevel(), target, attacker);
-			helper.assertValueEqual(Cyclone.count(), before + 2 * caught.size(), "cyclones after two hits in the same tick");
-			helper.assertTrue(caught.containsAll(around) && caught.contains(pig), "every creature around the target gets a cyclone of its own");
-			helper.assertTrue(!caught.contains(attacker), "but not whoever swung");
+			helper.assertValueEqual(Cyclone.count(), before + 2 * Cyclone.MOST, "cyclones after two hits in the same tick");
+			helper.assertTrue(caught.containsAll(around) && caught.contains(pig), "the four creatures nearest the target get cyclones");
+			helper.assertTrue(!caught.contains(farther), "and no more: a hit makes five cyclones at most");
+			helper.assertTrue(!caught.contains(attacker), "never whoever swung");
 			double ground = target.getY();
 			helper.succeedWhen(() -> {
 				helper.assertTrue(target.getY() > ground + 1, "the cyclone lifts the target");
