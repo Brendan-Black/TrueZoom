@@ -3,7 +3,7 @@ import net.ltgt.gradle.errorprone.errorprone
 plugins {
     java
     // Formatting and compiler warnings, checked by `check`: https://github.com/Brendan-Black/black-java
-    id("black.java-standards") version "1.3.5"
+    id("black.java-standards") version "1.3.6"
     // NullAway: whatever isn't @Nullable is never null, checked at compile time.
     id("net.ltgt.errorprone") version "5.2.0"
     // Minecraft to compile against, the graft configuration, runClient/runServer and gameTest.
