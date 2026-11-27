@@ -6,7 +6,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 The reference mod for [Graft](https://github.com/Brendan-Black/Graft), the pure-JDK Minecraft mod loader. One jar runs
-on Graft's own loader, on Fabric through Graft for Fabric, and on NeoForge through Graft for NeoForge.
+on Graft's own loader, on Fabric through Cambium, and on NeoForge through Rootstock: Graft's adapters for those loaders.
 
 ## What it adds
 
