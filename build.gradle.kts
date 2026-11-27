@@ -7,7 +7,7 @@ plugins {
     // NullAway: whatever isn't @Nullable is never null, checked at compile time.
     id("net.ltgt.errorprone") version "5.2.0"
     // Minecraft to compile against, the graft configuration, runClient/runServer and gameTest.
-    id("black.graft.mod") version "v0.1.0"
+    id("black.graft.mod") version "v0.1.2"
 }
 
 repositories {
@@ -16,15 +16,15 @@ repositories {
 }
 
 group = "black.truezoom"
-version = "1.0.0"
+version = "1.0.1"
 
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 
 // Compiled against Graft's API; run with Graft's agent. Both come from JitPack, as for any Graft mod.
 dependencies {
-    compileOnly("com.github.Brendan-Black.Graft:api:v0.1.0")
-    graft("com.github.Brendan-Black.Graft:loader:v0.1.0")
-    testImplementation("com.github.Brendan-Black.Graft:api:v0.1.0")
+    compileOnly("com.github.Brendan-Black.Graft:api:v0.1.2")
+    graft("com.github.Brendan-Black.Graft:loader:v0.1.2")
+    testImplementation("com.github.Brendan-Black.Graft:api:v0.1.2")
     errorprone("com.google.errorprone:error_prone_core:2.52.0")
     errorprone("com.uber.nullaway:nullaway:0.14.3")
 }
