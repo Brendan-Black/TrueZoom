@@ -35,6 +35,8 @@ final class Cyclone {
 	static final float HIT_DAMAGE = 2f;
 	/** How far from the creature struck the other foes that get cyclones of their own can be, in blocks. */
 	static final double SPREAD_REACH = 8;
+	/** Creatures with an entity tag starting like this, such as a player's crew, are spared unless they're the one struck. */
+	static final String SPARED_TAG_PREFIX = "crew.owner.";
 	private static final int GROW_TICKS = 8;
 	private static final int FADE_TICKS = 20;
 	/** How many cyclones one hit spins up at most: one on the creature struck, the rest on those nearest it. */
@@ -98,13 +100,15 @@ final class Cyclone {
 
 	/**
 	 * Whether the cyclones go for {@code e}: every living creature, animals as much as monsters, and always the one struck.
-	 * Never a player, never whoever swung or their own pets, and never an armor stand.
+	 * Never a player, never whoever swung or their own pets, never an armor stand, and never anything tagged
+	 * with {@link #SPARED_TAG_PREFIX}, such as a crew villager.
 	 */
 	static boolean foe(LivingEntity e, LivingEntity attacker, LivingEntity struck) {
 		if (e == struck) {
 			return e.isAlive();
 		}
 		return e.isAlive() && e != attacker && !(e instanceof Player) && !(e instanceof ArmorStand)
+			&& e.entityTags().stream().noneMatch(tag -> tag.startsWith(SPARED_TAG_PREFIX))
 			&& !(e instanceof OwnableEntity pet && pet.getOwner() == attacker);
 	}
 

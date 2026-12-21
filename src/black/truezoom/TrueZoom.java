@@ -43,8 +43,8 @@ public final class TrueZoom implements Mod {
 		setup.addToTab(VanillaTab.BUILDING_BLOCKS, blockItem);
 		setup.addToTab(VanillaTab.FOOD_AND_DRINKS, snack);
 		setup.addToTab(VanillaTab.COMBAT, thunderfury);
-		setup.events().listen(ServerTick.class, _ -> Cyclone.tickAll());
-		setup.events().listen(ServerStopping.class, _ -> Cyclone.clear());
+		setup.events().listen(ServerTick.class, Guard.<ServerTick>listener("server tick", _ -> Cyclone.tickAll()));
+		setup.events().listen(ServerStopping.class, Guard.<ServerStopping>listener("server stopping", _ -> Cyclone.clear()));
 
 		TrueZoomTests.declare(setup, block, blockItem, snack, thunderfury);
 	}

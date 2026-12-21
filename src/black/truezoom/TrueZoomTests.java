@@ -95,5 +95,25 @@ final class TrueZoomTests {
 				}
 			});
 		});
+
+		// A crew villager beside the target is spared by the lightning and the cyclones; an untagged one is not. The one struck is hit tagged or not.
+		setup.gameTest(new ContentName("thunderfury_spares_crew"), helper -> {
+			Zombie target = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT);
+			Zombie attacker = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, SPOT.east(3));
+			LivingEntity crew = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, SPOT.north());
+			crew.addTag(Cyclone.SPARED_TAG_PREFIX + "00000000-0000-0000-0000-000000000001");
+			LivingEntity stranger = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, SPOT.south());
+			List<LivingEntity> caught = Cyclone.spread(helper.getLevel(), target, attacker);
+			helper.assertTrue(!caught.contains(crew), "the cyclones spare a tagged villager");
+			helper.assertTrue(caught.contains(stranger), "the cyclones go for an untagged one");
+			List<LivingEntity> struck = Thunderfury.strike(helper.getLevel(), target, attacker);
+			helper.assertTrue(!struck.contains(crew), "the lightning spares a tagged villager");
+			helper.assertTrue(struck.contains(stranger), "the lightning strikes an untagged one");
+			helper.assertTrue(crew.getHealth() == crew.getMaxHealth(), "the tagged villager is unhurt");
+			helper.assertTrue(stranger.getHealth() < stranger.getMaxHealth(), "the untagged villager is hurt");
+			target.addTag(Cyclone.SPARED_TAG_PREFIX + "00000000-0000-0000-0000-000000000001");
+			helper.assertTrue(Cyclone.foe(target, attacker, target), "a tagged creature is still hit when it is the one struck");
+			helper.succeed();
+		});
 	}
 }

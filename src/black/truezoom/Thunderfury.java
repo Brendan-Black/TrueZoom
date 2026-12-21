@@ -42,12 +42,14 @@ public final class Thunderfury extends Item {
 	@Override
 	public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		super.postHurtEnemy(stack, target, attacker);
-		if (target.level() instanceof ServerLevel level) {
-			Cyclone.spread(level, target, attacker); // every hit, with no cooldown
-			if (attacker.getRandom().nextFloat() < CHANCE) {
-				strike(level, target, attacker);
+		Guard.run("hit", () -> {
+			if (target.level() instanceof ServerLevel level) {
+				Cyclone.spread(level, target, attacker); // every hit, with no cooldown
+				if (attacker.getRandom().nextFloat() < CHANCE) {
+					strike(level, target, attacker);
+				}
 			}
-		}
+		});
 	}
 
 	/**

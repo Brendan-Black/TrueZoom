@@ -16,7 +16,8 @@ on Graft's own loader, on Fabric through Cambium, and on NeoForge through Rootst
   cyclones on the creature struck and on the four creatures nearest it. Each cyclone whirls what it catches into the air
   and strikes it every half second. One hit in five, on average, also calls down chain lightning, which slows the
   target. While the sword is held, lightning crackles along its blade and wind swirls around it. A fan tribute to the
-  World of Warcraft sword, which is Blizzard's; the texture and effects here are original.
+  World of Warcraft sword, which is Blizzard's; the texture and effects here are original. The cyclones and lightning spare
+  any creature tagged `crew.owner.<uuid>`, such as a villager in a player's crew, unless it is the one struck.
 - **A zoom block and a zoom snack.** The smallest examples of a block, a block item and a food.
 
 The boost's top speed is `boost_top_speed` in `config/truezoom-client.properties`.

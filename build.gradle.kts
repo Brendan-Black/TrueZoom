@@ -16,7 +16,7 @@ repositories {
 }
 
 group = "black.truezoom"
-version = "1.0.1"
+version = "1.0.2"
 
 java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
 
